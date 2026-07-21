@@ -38,6 +38,7 @@ def init_db():
             password_hash TEXT NOT NULL,
             name TEXT NOT NULL,
             gender TEXT NOT NULL,
+            birth_date TEXT NOT NULL,
             height_cm REAL NOT NULL,
             weight_kg REAL NOT NULL,
             created_at TEXT NOT NULL

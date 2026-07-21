@@ -1,7 +1,7 @@
 """팀원 A: 회원가입 / 로그인 / 로그아웃"""
 
 import re
-from datetime import datetime
+from datetime import datetime, date
 from functools import wraps
 
 from flask import Blueprint, render_template, request, redirect, url_for, session, g
@@ -39,6 +39,7 @@ def signup():
         password_confirm = request.form.get('password_confirm', '')
         name = request.form.get('name', '').strip()
         gender = request.form.get('gender', '')
+        birth_date = request.form.get('birth_date', '').strip()
         height_cm = request.form.get('height_cm', '').strip()
         weight_kg = request.form.get('weight_kg', '').strip()
 
@@ -46,6 +47,7 @@ def signup():
             'username': username,
             'name': name,
             'gender': gender,
+            'birth_date': birth_date,
             'height_cm': height_cm,
             'weight_kg': weight_kg,
         }
@@ -79,6 +81,17 @@ def signup():
         if gender not in ('male', 'female', 'none'):
             errors['gender'] = '성별을 선택해주세요.'
 
+        # 생년월일
+        if not birth_date:
+            errors['birth_date'] = '생년월일을 입력해주세요.'
+        else:
+            try:
+                bd = datetime.strptime(birth_date, '%Y-%m-%d').date()
+                if bd >= date.today():
+                    errors['birth_date'] = '올바른 생년월일을 입력해주세요.'
+            except ValueError:
+                errors['birth_date'] = '생년월일 형식이 올바르지 않습니다.'
+
         # 키
         try:
             h = float(height_cm)
@@ -99,8 +112,8 @@ def signup():
         if not errors:
             db = get_db()
             db.execute(
-                'INSERT INTO users (username, password_hash, name, gender, height_cm, weight_kg, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-                (username, generate_password_hash(password), name, gender, float(height_cm), float(weight_kg), datetime.now().isoformat())
+                'INSERT INTO users (username, password_hash, name, gender, birth_date, height_cm, weight_kg, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                (username, generate_password_hash(password), name, gender, birth_date, float(height_cm), float(weight_kg), datetime.now().isoformat())
             )
             db.commit()
             return redirect(url_for('auth.login'))
@@ -137,7 +150,19 @@ def login():
 def me():
     db = get_db()
     user = db.execute('SELECT * FROM users WHERE id = ?', (session['user_id'],)).fetchone()
-    return render_template('me.html', user=user)
+
+    # 나이 자동 계산 (화면에 직접 표시하지 않고 체지방 계산용)
+    today = date.today()
+    bd = datetime.strptime(user['birth_date'], '%Y-%m-%d').date()
+    age = today.year - bd.year - ((today.month, today.day) < (bd.month, bd.day))
+
+    # BMI & 체지방률 계산
+    height_m = user['height_cm'] / 100
+    bmi = user['weight_kg'] / (height_m ** 2)
+    gender_val = 1 if user['gender'] == 'male' else 0
+    body_fat = (1.20 * bmi) + (0.23 * age) - (10.8 * gender_val) - 5.4
+
+    return render_template('me.html', user=user, age=age, bmi=round(bmi, 1), body_fat=round(body_fat, 1))
 
 
 # ===== 로그아웃 =====

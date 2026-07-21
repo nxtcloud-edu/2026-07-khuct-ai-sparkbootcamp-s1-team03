@@ -38,6 +38,12 @@
   </div>
 
   <div class="form-group">
+    <label for="birth_date">생년월일</label>
+    <input type="date" id="birth_date" name="birth_date" value="{{ form.get('birth_date', '') }}">
+    {% if errors.get('birth_date') %}<div class="error">{{ errors['birth_date'] }}</div>{% endif %}
+  </div>
+
+  <div class="form-group">
     <label for="height_cm">키 (cm)</label>
     <input type="number" id="height_cm" name="height_cm" value="{{ form.get('height_cm', '') }}" placeholder="100~250">
     {% if errors.get('height_cm') %}<div class="error">{{ errors['height_cm'] }}</div>{% endif %}
