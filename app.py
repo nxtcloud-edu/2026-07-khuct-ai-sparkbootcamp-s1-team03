@@ -57,10 +57,35 @@ def init_db():
     db.execute('''
         CREATE TABLE IF NOT EXISTS menus (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            category TEXT NOT NULL,
+            kcal REAL NOT NULL,
+            carbs REAL NOT NULL,
+            protein REAL NOT NULL,
+            fat REAL NOT NULL,
+            sodium REAL NOT NULL,
+            sugar REAL NOT NULL
+        )
+    ''')
+    db.execute('''
+        CREATE TABLE IF NOT EXISTS daily_records (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
             user_id INTEGER NOT NULL,
-            title TEXT NOT NULL,
-            description TEXT,
+            date TEXT NOT NULL,
+            meal_type TEXT NOT NULL,
+            menu_id INTEGER NOT NULL,
+            score REAL DEFAULT 0,
             created_at TEXT NOT NULL,
+            FOREIGN KEY (user_id) REFERENCES users(id),
+            FOREIGN KEY (menu_id) REFERENCES menus(id)
+        )
+    ''')
+    db.execute('''
+        CREATE TABLE IF NOT EXISTS user_scores (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER UNIQUE NOT NULL,
+            total_score REAL DEFAULT 0,
+            updated_at TEXT NOT NULL,
             FOREIGN KEY (user_id) REFERENCES users(id)
         )
     ''')
