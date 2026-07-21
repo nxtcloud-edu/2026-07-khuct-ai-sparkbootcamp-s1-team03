@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>오밥뭐 - 오늘 밥 뭐먹지?</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Pretendard',-apple-system,sans-serif; background:#0f172a; color:#fff; overflow-x:hidden; }
+
+/* Hero */
+.hero {
+  min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  text-align:center; padding:40px 24px;
+  background:linear-gradient(180deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+  position:relative;
+}
+.hero::before {
+  content:''; position:absolute; top:0; left:0; right:0; bottom:0;
+  background:radial-gradient(circle at 50% 30%, rgba(13,148,136,0.15) 0%, transparent 60%);
+}
+.hero-content { position:relative; z-index:1; }
+.hero-emoji { font-size:80px; margin-bottom:20px; animation:bounce 2s ease-in-out infinite; }
+.hero h1 { font-size:48px; font-weight:900; margin-bottom:12px; }
+.hero h1 span { color:#0d9488; }
+.hero .subtitle { font-size:20px; color:#94a3b8; margin-bottom:8px; }
+.hero .desc { font-size:15px; color:#64748b; max-width:400px; line-height:1.6; margin-bottom:36px; }
+.cta-btn {
+  display:inline-block; padding:16px 48px; background:#0d9488; color:#fff;
+  font-size:18px; font-weight:700; border-radius:12px; text-decoration:none;
+  transition:all 0.3s; box-shadow:0 4px 24px rgba(13,148,136,0.3);
+}
+.cta-btn:hover { background:#0f766e; transform:translateY(-2px); box-shadow:0 8px 32px rgba(13,148,136,0.4); }
+
+/* Features */
+.features {
+  padding:80px 24px; max-width:900px; margin:0 auto;
+}
+.features h2 { text-align:center; font-size:32px; font-weight:800; margin-bottom:48px; }
+.features h2 span { color:#0d9488; }
+.feature-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:24px; }
+.feature-card {
+  background:#1e293b; border:1px solid #334155; border-radius:16px; padding:28px 24px;
+  transition:transform 0.3s, border-color 0.3s;
+}
+.feature-card:hover { transform:translateY(-4px); border-color:#0d9488; }
+.feature-icon { font-size:36px; margin-bottom:12px; }
+.feature-card h3 { font-size:18px; font-weight:700; margin-bottom:8px; }
+.feature-card p { font-size:14px; color:#94a3b8; line-height:1.6; }
+
+/* How it works */
+.how {
+  padding:80px 24px; background:#1e293b;
+}
+.how-inner { max-width:700px; margin:0 auto; }
+.how h2 { text-align:center; font-size:32px; font-weight:800; margin-bottom:48px; }
+.how h2 span { color:#0d9488; }
+.step { display:flex; gap:20px; margin-bottom:32px; align-items:flex-start; }
+.step-num {
+  width:40px; height:40px; min-width:40px; background:#0d9488; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-size:18px; font-weight:800;
+}
+.step-content h3 { font-size:16px; font-weight:700; margin-bottom:4px; }
+.step-content p { font-size:14px; color:#94a3b8; line-height:1.5; }
+
+/* Characters */
+.characters {
+  padding:80px 24px; text-align:center;
+}
+.characters h2 { font-size:32px; font-weight:800; margin-bottom:16px; }
+.characters h2 span { color:#0d9488; }
+.characters .sub { font-size:15px; color:#94a3b8; margin-bottom:40px; }
+.char-grid { display:flex; justify-content:center; gap:16px; flex-wrap:wrap; max-width:600px; margin:0 auto; }
+.char-item {
+  background:#1e293b; border:1px solid #334155; border-radius:16px; padding:20px 16px;
+  width:100px; text-align:center; transition:transform 0.3s;
+}
+.char-item:hover { transform:scale(1.1); }
+.char-item .emoji { font-size:32px; margin-bottom:8px; }
+.char-item .label { font-size:11px; color:#94a3b8; }
+
+/* Tech */
+.tech {
+  padding:60px 24px; background:#1e293b;
+}
+.tech-inner { max-width:700px; margin:0 auto; text-align:center; }
+.tech h2 { font-size:24px; font-weight:700; margin-bottom:24px; }
+.tech-tags { display:flex; justify-content:center; gap:10px; flex-wrap:wrap; }
+.tech-tag {
+  background:#334155; padding:8px 16px; border-radius:20px; font-size:13px; color:#cbd5e1;
+}
+
+/* Footer */
+.footer {
+  padding:40px 24px; text-align:center; border-top:1px solid #334155;
+}
+.footer p { font-size:13px; color:#64748b; }
+.footer .team { font-size:15px; color:#94a3b8; font-weight:600; margin-bottom:8px; }
+
+/* Animations */
+@keyframes bounce { 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-12px); } }
+</style>
+</head>
+<body>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="hero-content">
+    <div class="hero-emoji">🍚</div>
+    <h1><span>오밥뭐</span></h1>
+    <p class="subtitle">오늘 밥 뭐먹지?</p>
+    <p class="desc">
+      매일 반복되는 식사 고민, 이제 끝.<br>
+      내 영양 상태를 분석하고, 부족한 걸 채워주는<br>
+      맞춤형 학식·식당 메뉴를 추천받으세요.
+    </p>
+    <a href="/login" class="cta-btn">시작하기</a>
+    <p style="margin-top:12px; font-size:12px; color:#64748b;">서버 실행 후 http://127.0.0.1:5001 에서 체험 가능</p>
+  </div>
+</section>
+
+<!-- Features -->
+<section class="features">
+  <h2>왜 <span>오밥뭐</span>인가요?</h2>
+  <div class="feature-grid">
+    <div class="feature-card">
+      <div class="feature-icon">📝</div>
+      <h3>간편한 식사 기록</h3>
+      <p>학식·주변 식당 메뉴를 탭 한 번으로 기록. 영양소는 자동 계산됩니다.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">💡</div>
+      <h3>AI 맞춤 추천</h3>
+      <p>최근 2일 영양 데이터를 분석해서 부족한 영양소를 채워주는 메뉴 2개를 추천.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🐾</div>
+      <h3>캐릭터 리포트</h3>
+      <p>내 식습관이 캐릭터로 표현돼요. 건강하게 먹으면 캐릭터도 건강해져요!</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📊</div>
+      <h3>레이더 차트</h3>
+      <p>열량·탄수화물·단백질·지방·당류·나트륨 6가지 영양소를 한눈에 시각화.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📅</div>
+      <h3>월간 달력</h3>
+      <p>한 달간의 기록을 달력으로 한눈에. 기록한 날은 초록 점으로 표시됩니다.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📤</div>
+      <h3>공유 기능</h3>
+      <p>주간 리포트를 친구에게 공유하고, 서로의 식습관을 비교해보세요.</p>
+    </div>
+  </div>
+</section>
+
+<!-- How it works -->
+<section class="how">
+  <div class="how-inner">
+    <h2>이렇게 <span>사용</span>해요</h2>
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-content">
+        <h3>회원가입 & 신체 정보 입력</h3>
+        <p>키, 몸무게, 성별, 생년월일을 입력하면 개인 맞춤 목표치가 자동 설정됩니다.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-content">
+        <h3>오늘 먹은 메뉴 기록</h3>
+        <p>학식 또는 주변 식당 메뉴를 선택하면 영양소와 점수가 자동 계산됩니다.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-content">
+        <h3>내일 뭐 먹을지 추천받기</h3>
+        <p>과거 2일 기록을 분석해서 부족한 영양소를 보완하는 메뉴를 추천합니다.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">4</div>
+      <div class="step-content">
+        <h3>캐릭터로 확인 & 공유</h3>
+        <p>내 식습관이 캐릭터 상태로 반영되고, 주간 리포트를 친구에게 공유할 수 있어요.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Characters -->
+<section class="characters">
+  <h2>나의 <span>식습관</span> 캐릭터</h2>
+  <p class="sub">영양 상태에 따라 5가지 캐릭터로 표현됩니다</p>
+  <div class="char-grid">
+    <div class="char-item">
+      <div class="emoji">😊</div>
+      <div class="label">건강함</div>
+    </div>
+    <div class="char-item">
+      <div class="emoji">💪</div>
+      <div class="label">단백질과다</div>
+    </div>
+    <div class="char-item">
+      <div class="emoji">😮‍💨</div>
+      <div class="label">지방과다</div>
+    </div>
+    <div class="char-item">
+      <div class="emoji">😴</div>
+      <div class="label">혈당스파이크</div>
+    </div>
+    <div class="char-item">
+      <div class="emoji">😢</div>
+      <div class="label">영양부족</div>
+    </div>
+  </div>
+</section>
+
+<!-- Tech Stack -->
+<section class="tech">
+  <div class="tech-inner">
+    <h2>기술 스택</h2>
+    <div class="tech-tags">
+      <span class="tech-tag">Python</span>
+      <span class="tech-tag">Flask</span>
+      <span class="tech-tag">SQLite</span>
+      <span class="tech-tag">React</span>
+      <span class="tech-tag">Jinja2</span>
+      <span class="tech-tag">Chart.js</span>
+      <span class="tech-tag">GitHub</span>
+      <span class="tech-tag">uv</span>
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer class="footer">
+  <p class="team">2026 AI Spark Bootcamp S1 - Team 03</p>
+  <p>경희대학교 | NxtCloud Edu</p>
+</footer>
+
+</body>
+</html>

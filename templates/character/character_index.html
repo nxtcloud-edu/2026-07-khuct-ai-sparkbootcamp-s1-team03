@@ -15,17 +15,50 @@ html, body, #root {
 }
 body { display: flex; justify-content: center; background: #1a1a2e; }
 #root { max-width: 390px; width: 100%; min-height: 100vh; position: relative; overflow-y: auto; }
+.back-btn {
+  position: fixed; top: 16px; left: 16px; z-index: 999;
+  background: rgba(255,255,255,0.15); border: none; color: #fff;
+  width: 36px; height: 36px; border-radius: 50%; font-size: 18px;
+  cursor: pointer; backdrop-filter: blur(8px);
+}
+.back-btn:hover { background: rgba(255,255,255,0.3); }
+.share-bar {
+  position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+  max-width: 390px; width: 100%; padding: 12px 16px;
+  background: rgba(26,26,46,0.95); backdrop-filter: blur(8px);
+  display: flex; gap: 8px; z-index: 999;
+}
+.share-bar button {
+  flex: 1; padding: 12px; border: none; border-radius: 10px;
+  font-size: 14px; font-weight: 700; cursor: pointer;
+}
 </style>
 </head>
 <body>
 <div id="root"></div>
+<button class="back-btn" onclick="location.href='/home/'">←</button>
+<div class="share-bar">
+  <button style="background:#0d9488; color:#fff;" onclick="shareImage()">📤 이미지 공유</button>
+  <button style="background:#374151; color:#fff;" onclick="location.href='/home/'">🏠 홈으로</button>
+</div>
+<script>
+function shareImage() {
+  // 캡처 공유 (모바일 Web Share API 지원 시)
+  if(navigator.share) {
+    navigator.share({ title: '오밥뭐 주간 리포트', text: '내 주간 영양 리포트를 확인해봐!', url: location.href });
+  } else {
+    // 복사 fallback
+    navigator.clipboard.writeText(location.href);
+    alert('링크가 복사됐어요! 친구에게 공유하세요.');
+  }
+}
+</script>
 <script type="text/babel">
-const { useState, useEffect, useRef } = React;
-
-// ========== 서버에서 전달된 초기 데이터 ==========
 const SERVER_DATA = {{ data | tojson }};
 const SERVER_SCORE = {{ score }};
 const SERVER_STATE = "{{ state }}";
+{% raw %}
+const { useState, useEffect, useRef } = React;
 
 // ========== 데이터 & 유틸 ==========
 const DUMMY_DATA = SERVER_DATA;
@@ -702,6 +735,7 @@ function WeeklyShareScreen() {
 // ========== 렌더 ==========
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(<WeeklyShareScreen/>);
+{% endraw %}
 </script>
 </body>
 </html>

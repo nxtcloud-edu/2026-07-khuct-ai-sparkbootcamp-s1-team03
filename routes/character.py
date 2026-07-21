@@ -63,7 +63,7 @@ def get_weekly_nutrition(user_id):
     ''', (user_id, week_ago)).fetchall()
 
     if not rows:
-        # 기록 없으면 기본 중간값
+        # 기록 없으면 기본값 (healthy 상태)
         return {
             'calories': 50, 'carbs': 50, 'protein': 50,
             'fat': 50, 'sugar': 50, 'sodium': 50,

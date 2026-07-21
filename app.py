@@ -1,7 +1,7 @@
 import os
 import sqlite3
 
-from flask import Flask, g, redirect, url_for
+from flask import Flask, g, redirect, url_for, session, render_template
 
 from routes.auth import auth_bp
 from routes.character import char_bp
@@ -108,9 +108,11 @@ app.register_blueprint(home_bp, url_prefix='/home')
 
 @app.route('/')
 def index():
-    return redirect(url_for('home.index'))
+    if 'user_id' in session:
+        return redirect(url_for('home.index'))
+    return render_template('landing.html')
 
 
 if __name__ == '__main__':
     init_db()
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    app.run(debug=True, host='0.0.0.0', port=5001)

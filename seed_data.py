@@ -34,32 +34,32 @@ def seed():
 
     for rotation_no, name, kcal, carbs, protein, fat, sodium, sugar in school_meals:
         db.execute(
-            'INSERT INTO menus (name, category, restaurant_name, rotation_no, kcal, carbs, protein, fat, sodium, sugar) VALUES (?,?,?,?,?,?,?,?,?,?)',
-            (name, 'school', '학식', rotation_no, kcal, carbs, protein, fat, sodium, sugar)
+            'INSERT INTO menus (name, category, restaurant_name, rotation_no, image_path, kcal, carbs, protein, fat, sodium, sugar) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+            (name, 'school', '학식', rotation_no, f'/static/images/school_meals/{rotation_no}.png', kcal, carbs, protein, fat, sodium, sugar)
         )
 
     # === 주변 식당 14개 ===
     restaurant_meals = [
-        ('79번지국수집', '닭칼국수', 620, 90, 28, 14, 2400, 5),
-        ('고황24시뼈다귀해장국감자탕', '뼈해장국', 650, 40, 42, 28, 2700, 5),
-        ('도읍지', '제육백반', 900, 100, 38, 32, 2200, 12),
-        ('매스플레이트', '매콤게살크림리조또', 780, 85, 22, 35, 1600, 10),
-        ('싸왓디타이', '팟타이', 700, 90, 25, 24, 1800, 18),
-        ('월미당', '차돌쌀국수', 650, 75, 30, 24, 2200, 6),
-        ('육회바른연어', '모둠초밥', 550, 85, 25, 10, 1400, 8),
-        ('이삭토스트', '햄치즈토스트', 480, 55, 18, 20, 900, 10),
-        ('잇츠소유', '소유돈카츠', 850, 80, 32, 40, 1500, 8),
-        ('핵밥', '큐브스테이크덮밥', 780, 90, 35, 25, 1600, 9),
-        ('홍콩반점0410', '짜장면', 780, 115, 20, 20, 1900, 15),
-        ('샐러디', '칠리베이컨포케볼', 550, 60, 28, 20, 1200, 10),
-        ('키친요로시쿠', '치킨가라아게', 600, 40, 30, 32, 1100, 4),
-        ('프레퍼스', '포크플레이트샐러드', 500, 30, 35, 25, 1000, 6),
+        ('79번지국수집', '닭칼국수', 620, 90, 28, 14, 2400, 5, '79번지국수집.jpeg'),
+        ('고황24시뼈다귀해장국감자탕', '뼈해장국', 650, 40, 42, 28, 2700, 5, '고황24시뼈다귀해장국감자탕.jpeg'),
+        ('도읍지', '제육백반', 900, 100, 38, 32, 2200, 12, '도읍지.jpeg'),
+        ('매스플레이트', '매콤게살크림리조또', 780, 85, 22, 35, 1600, 10, '매스플레이트.jpeg'),
+        ('싸왓디타이', '팟타이', 700, 90, 25, 24, 1800, 18, '싸왓디타이.jpeg'),
+        ('월미당', '차돌쌀국수', 650, 75, 30, 24, 2200, 6, '월미당.jpeg'),
+        ('육회바른연어', '모둠초밥', 550, 85, 25, 10, 1400, 8, '육회바른연어.jpeg'),
+        ('이삭토스트', '햄치즈토스트', 480, 55, 18, 20, 900, 10, '이삭토스트.jpeg'),
+        ('잇츠소유', '소유돈카츠', 850, 80, 32, 40, 1500, 8, '잇츠소유.jpg'),
+        ('핵밥', '큐브스테이크덮밥', 780, 90, 35, 25, 1600, 9, '핵밥.jpeg'),
+        ('홍콩반점0410', '짜장면', 780, 115, 20, 20, 1900, 15, '홍콩반점0410.jpeg'),
+        ('샐러디', '칠리베이컨포케볼', 550, 60, 28, 20, 1200, 10, '샐러디.png'),
+        ('키친요로시쿠', '치킨가라아게', 600, 40, 30, 32, 1100, 4, '키친요로시쿠.png'),
+        ('프레퍼스', '포크플레이트샐러드', 500, 30, 35, 25, 1000, 6, '프레퍼스.png'),
     ]
 
-    for restaurant, menu_name, kcal, carbs, protein, fat, sodium, sugar in restaurant_meals:
+    for restaurant, menu_name, kcal, carbs, protein, fat, sodium, sugar, img in restaurant_meals:
         db.execute(
-            'INSERT INTO menus (name, category, restaurant_name, rotation_no, kcal, carbs, protein, fat, sodium, sugar) VALUES (?,?,?,?,?,?,?,?,?,?)',
-            (menu_name, 'restaurant', restaurant, None, kcal, carbs, protein, fat, sodium, sugar)
+            'INSERT INTO menus (name, category, restaurant_name, rotation_no, image_path, kcal, carbs, protein, fat, sodium, sugar) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+            (menu_name, 'restaurant', restaurant, None, f'/static/images/restaurants/{img}', kcal, carbs, protein, fat, sodium, sugar)
         )
 
     db.commit()

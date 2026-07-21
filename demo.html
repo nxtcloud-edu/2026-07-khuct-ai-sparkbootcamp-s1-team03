@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<title>오밥뭐 - 데모</title>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body,#root{width:100%;height:100%;font-family:'Pretendard',-apple-system,sans-serif;}
+body{display:flex;justify-content:center;background:#f5f5f5;}
+#root{max-width:390px;width:100%;min-height:100vh;background:#fff;position:relative;overflow-y:auto;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect } = React;
+
+// ===== 더미 데이터 =====
+const SCHOOL_MENUS = [
+  {id:1, name:'돼지고기덮밥 세트', restaurant_name:'학식', category:'school', kcal:1060, carbs:129, protein:36, fat:41, sodium:2350, sugar:17},
+  {id:2, name:'고구마치즈돈가쓰 세트', restaurant_name:'학식', category:'school', kcal:1045, carbs:126, protein:33, fat:43, sodium:2250, sugar:19},
+  {id:3, name:'돼지국밥&소면사리', restaurant_name:'학식', category:'school', kcal:1015, carbs:120, protein:48, fat:34, sodium:2500, sugar:8},
+];
+const RESTAURANT_MENUS = [
+  {id:10, name:'닭칼국수', restaurant_name:'79번지국수집', category:'restaurant', kcal:620, carbs:90, protein:28, fat:14, sodium:2400, sugar:5},
+  {id:11, name:'뼈해장국', restaurant_name:'고황24시', category:'restaurant', kcal:650, carbs:40, protein:42, fat:28, sodium:2700, sugar:5},
+  {id:12, name:'제육백반', restaurant_name:'도읍지', category:'restaurant', kcal:900, carbs:100, protein:38, fat:32, sodium:2200, sugar:12},
+  {id:13, name:'팟타이', restaurant_name:'싸왓디타이', category:'restaurant', kcal:700, carbs:90, protein:25, fat:24, sodium:1800, sugar:18},
+  {id:14, name:'포크플레이트샐러드', restaurant_name:'프레퍼스', category:'restaurant', kcal:500, carbs:30, protein:35, fat:25, sodium:1000, sugar:6},
+  {id:15, name:'모둠초밥', restaurant_name:'육회바른연어', category:'restaurant', kcal:550, carbs:85, protein:25, fat:10, sodium:1400, sugar:8},
+  {id:16, name:'치킨가라아게', restaurant_name:'키친요로시쿠', category:'restaurant', kcal:600, carbs:40, protein:30, fat:32, sodium:1100, sugar:4},
+];
+const ALL_MENUS = [...SCHOOL_MENUS, ...RESTAURANT_MENUS];
+
+const CHAR_STATES = {
+  fat:{emoji:'😮‍💨',label:'지방과다',msg:'이번 주 기름기가 좀 많았나 봐요 🍔\n다음 주엔 가볍게 샐러드 한 끼 어때요?',bg:'linear-gradient(180deg,#F5E6D3,#E8A878)'},
+  healthy:{emoji:'😊',label:'건강함',msg:'완벽한 한 주! 균형 잡힌 식단 그 자체예요 🥗\n이 페이스 그대로 유지해요!',bg:'linear-gradient(180deg,#A8E6CF,#56C596)'},
+  starving:{emoji:'😢',label:'영양부족',msg:'이번 주 많이 못 먹었구나…\n작은 간식이라도 꼬박꼬박 챙겨먹자!',bg:'linear-gradient(180deg,#C8D6E5,#8395A7)'},
+  buff:{emoji:'💪',label:'단백질과다',msg:'단백질 폭풍! 근육이 좋아하고 있어요 💪\n채소랑 과일도 조금 곁들이면 완벽!',bg:'linear-gradient(180deg,#FFA07A,#E84530)'},
+  sleepy:{emoji:'😴',label:'혈당스파이크',msg:'당류 과다! 혈당이 롤러코스터 탔어요 🎢\n다음 주엔 단 음료 한 잔만 줄여봐요~',bg:'linear-gradient(180deg,#2C3E6D,#0F1A30)'},
+};
+
+// ===== 로컬 상태 (localStorage로 기록 유지) =====
+function loadRecords(){ try{ return JSON.parse(localStorage.getItem('obm_records')||'[]'); }catch(e){return [];} }
+function saveRecords(r){ localStorage.setItem('obm_records', JSON.stringify(r)); }
+
+function getState(data){
+  if(data.fat>=80) return 'fat';
+  if(data.protein>=85) return 'buff';
+  if(data.sugar>=80) return 'sleepy';
+  const avg = Object.values(data).reduce((a,b)=>a+b,0)/6;
+  if(avg<=40) return 'starving';
+  return 'healthy';
+}
+
+// ===== App =====
+function App(){
+  const [page, setPage] = useState('landing');
+  const [selectedDate, setSelectedDate] = useState(null);
+  const [records, setRecords] = useState(loadRecords());
+  const updateRecords = (r)=>{ setRecords(r); saveRecords(r); };
+
+  if(page==='landing') return <Landing onStart={()=>setPage('home')}/>;
+  if(page==='home') return <Home records={records} onRecord={()=>setPage('record')} onRecommend={()=>setPage('recommend')} onCharacter={()=>setPage('character')} onDateClick={(d)=>{setSelectedDate(d);setPage('share');}} />;
+  if(page==='record') return <RecordScreen records={records} setRecords={updateRecords} onBack={()=>setPage('home')}/>;
+  if(page==='recommend') return <RecommendScreen records={records} onBack={()=>setPage('home')}/>;
+  if(page==='character') return <CharacterScreen records={records} onBack={()=>setPage('home')}/>;
+  if(page==='share') return <ShareScreen date={selectedDate} records={records} onBack={()=>setPage('home')} onRecord={()=>setPage('record')}/>;
+  return null;
+}

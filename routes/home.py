@@ -110,12 +110,39 @@ def api_recommend():
     labels = {'kcal': '열량', 'carbs': '탄수화물', 'protein': '단백질', 'fat': '지방', 'sodium': '나트륨', 'sugar': '당류'}
 
     if not rows:
-        # 기록 없으면 기본 추천
-        menus = db.execute('SELECT * FROM menus ORDER BY protein DESC LIMIT 5').fetchall()
+        # 기록 없으면 랜덤 2개 추천
+        import random
+        all_menus = db.execute('SELECT * FROM menus').fetchall()
+        picked = random.sample([dict(m) for m in all_menus], min(2, len(all_menus)))
+        for m in picked:
+            m['reason'] = '아직 기록이 부족해서 랜덤 추천이에요!'
         return jsonify({
-            'recommendations': [dict(m) for m in menus],
-            'deficiencies': ['단백질', '열량'],
-            'message': '최근 3일 기록이 없어요. 균형 잡힌 식단을 추천해드릴게요!',
+            'recommendations': picked,
+            'deficiencies': [],
+            'message': '기록을 2일 이상 쌓으면 맞춤 추천을 받을 수 있어요!',
+        })
+
+    # 2일 미만 기록이면 랜덤 2개
+    recorded_dates = set()
+    for r in rows:
+        # date 계산을 위해 daily_records에서 distinct date 가져오기
+        pass
+
+    date_rows = db.execute('''
+        SELECT DISTINCT date FROM daily_records
+        WHERE user_id = ? AND date >= ?
+    ''', (session['user_id'], three_days_ago)).fetchall()
+
+    if len(date_rows) < 2:
+        import random
+        all_menus = db.execute('SELECT * FROM menus').fetchall()
+        picked = random.sample([dict(m) for m in all_menus], min(2, len(all_menus)))
+        for m in picked:
+            m['reason'] = '기록이 아직 2일이 안 됐어요. 랜덤 추천!'
+        return jsonify({
+            'recommendations': picked,
+            'deficiencies': [],
+            'message': f'현재 {len(date_rows)}일 기록 — 2일 이상 쌓이면 맞춤 추천!',
         })
 
     # 평균 계산
@@ -128,10 +155,10 @@ def api_recommend():
     deficient_keys = sorted_keys[:2]  # 가장 부족한 2개
     deficiencies = [labels[k] for k in deficient_keys]
 
-    # 부족한 영양소가 높은 메뉴 추천
-    order_clause = ' + '.join([f'm.{k}' for k in deficient_keys])
+    # 부족한 영양소가 높은 메뉴에서 2개 추천
+    order_clause = ' + '.join([k for k in deficient_keys])
     menus = db.execute(f'''
-        SELECT * FROM menus ORDER BY ({order_clause}) DESC LIMIT 5
+        SELECT * FROM menus ORDER BY ({order_clause}) DESC LIMIT 2
     ''').fetchall()
 
     recommendations = []
@@ -181,6 +208,51 @@ def api_menus():
         result.append(d)
 
     return jsonify(result)
+
+
+@home_bp.route('/api/yesterday-mood')
+def api_yesterday_mood():
+    """전날 식사 기분 (점수 기반 말풍선)"""
+    if 'user_id' not in session:
+        return jsonify({'has_data': False})
+
+    db = get_db()
+    yesterday = (date.today() - timedelta(days=1)).isoformat()
+
+    rows = db.execute('''
+        SELECT dr.score FROM daily_records dr
+        WHERE dr.user_id = ? AND dr.date = ?
+    ''', (session['user_id'], yesterday)).fetchall()
+
+    if not rows:
+        return jsonify({'has_data': False})
+
+    avg_score = sum(r['score'] for r in rows) / len(rows)
+
+    if avg_score >= 70:
+        mood = 'great'
+        emoji = '😊'
+        message = '어제 정말 건강하게 먹었어요! 오늘도 이 페이스 유지!'
+    elif avg_score >= 50:
+        mood = 'good'
+        emoji = '🙂'
+        message = '어제 나쁘지 않았어요~ 오늘도 화이팅!'
+    elif avg_score >= 30:
+        mood = 'okay'
+        emoji = '😐'
+        message = '어제 좀 아쉬웠어요. 오늘은 균형 잡힌 한 끼 어때요?'
+    else:
+        mood = 'bad'
+        emoji = '😢'
+        message = '어제 영양 균형이 많이 무너졌어요. 오늘은 챙겨먹자!'
+
+    return jsonify({
+        'has_data': True,
+        'mood': mood,
+        'emoji': emoji,
+        'message': message,
+        'avg_score': round(avg_score),
+    })
 
 
 @home_bp.route('/api/record', methods=['POST'])

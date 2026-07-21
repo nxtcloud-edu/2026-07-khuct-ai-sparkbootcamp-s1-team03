@@ -17,6 +17,7 @@ body { display:flex; justify-content:center; background:#f5f5f5; }
 <body>
 <div id="root"></div>
 <script type="text/babel">
+{% raw %}
 const { useState, useEffect } = React;
 
 // ===== App (라우터) =====
@@ -24,12 +25,15 @@ function App() {
   const [page, setPage] = useState('home');
   const [selectedDate, setSelectedDate] = useState(null);
 
+  const handleDateClick = (d) => { setSelectedDate(d); setPage('share'); };
+  const goRecordWithDate = (d) => { setSelectedDate(d); setPage('record'); };
+
   return (
     <div style={{minHeight:'100vh', display:'flex', flexDirection:'column'}}>
-      {page === 'home' && <HomeScreen onRecord={()=>setPage('record')} onRecommend={()=>setPage('recommend')} onDateClick={(d)=>{setSelectedDate(d);setPage('share');}} />}
-      {page === 'record' && <RecordScreen onBack={()=>setPage('home')} />}
+      {page === 'home' && <HomeScreen onRecord={()=>{setSelectedDate(new Date().toISOString().slice(0,10));setPage('record');}} onRecommend={()=>setPage('recommend')} onDateClick={handleDateClick} />}
+      {page === 'record' && <RecordScreen recordDate={selectedDate} onBack={()=>setPage('home')} />}
       {page === 'recommend' && <RecommendScreen onBack={()=>setPage('home')} />}
-      {page === 'share' && <ShareScreen date={selectedDate} onBack={()=>setPage('home')} onRecord={()=>setPage('record')} />}
+      {page === 'share' && <ShareScreen date={selectedDate} onBack={()=>setPage('home')} onRecord={()=>goRecordWithDate(selectedDate)} />}
     </div>
   );
 }
@@ -39,6 +43,7 @@ function HomeScreen({ onRecord, onRecommend, onDateClick }) {
   const [year, setYear] = useState(new Date().getFullYear());
   const [month, setMonth] = useState(new Date().getMonth() + 1);
   const [recordedDates, setRecordedDates] = useState([]);
+  const [mood, setMood] = useState(null);
 
   useEffect(() => {
     fetch(`/home/api/records/${year}/${month}`)
@@ -46,16 +51,29 @@ function HomeScreen({ onRecord, onRecommend, onDateClick }) {
       .then(d => setRecordedDates(d));
   }, [year, month]);
 
+  useEffect(() => {
+    fetch('/home/api/yesterday-mood').then(r=>r.json()).then(d => { if(d.has_data) setMood(d); });
+  }, []);
+
   const prevMonth = () => { if(month===1){setYear(year-1);setMonth(12);}else{setMonth(month-1);} };
   const nextMonth = () => { if(month===12){setYear(year+1);setMonth(1);}else{setMonth(month+1);} };
 
   return (
     <div style={{padding:'24px 16px', flex:1}}>
       {/* 헤더 */}
-      <h1 style={{textAlign:'center', fontSize:22, fontWeight:800, color:'#1a1a2e', marginBottom:20}}>🍚 오밥뭐</h1>
+      <h1 style={{textAlign:'center', fontSize:22, fontWeight:800, color:'#1a1a2e', marginBottom:16}}>🍚 오밥뭐</h1>
+
+      {/* 전날 기분 말풍선 */}
+      {mood && (
+        <div style={{background:'#f0fdfa', border:'1px solid #99f6e4', borderRadius:12, padding:'12px 16px', marginBottom:16, position:'relative'}}>
+          <div style={{fontSize:24, position:'absolute', top:-12, left:16}}>{mood.emoji}</div>
+          <p style={{fontSize:13, color:'#0f766e', fontWeight:600, marginTop:4, paddingLeft:28}}>{mood.message}</p>
+          <p style={{fontSize:11, color:'#888', paddingLeft:28, marginTop:2}}>어제 평균 {mood.avg_score}점</p>
+        </div>
+      )}
 
       {/* 버튼 2개 */}
-      <div style={{display:'flex', gap:12, marginBottom:24}}>
+      <div style={{display:'flex', gap:12, marginBottom:12}}>
         <button onClick={onRecord} style={{flex:1, padding:'16px', background:'#0d9488', color:'#fff', border:'none', borderRadius:12, fontSize:16, fontWeight:700, cursor:'pointer'}}>
           📝 기록하기
         </button>
@@ -63,6 +81,11 @@ function HomeScreen({ onRecord, onRecommend, onDateClick }) {
           💡 추천 받기
         </button>
       </div>
+
+      {/* 캐릭터 리포트 버튼 */}
+      <a href="/character/" style={{display:'block', padding:'14px', background:'linear-gradient(135deg, #1a1a2e, #16213e)', color:'#fff', border:'none', borderRadius:12, fontSize:15, fontWeight:700, cursor:'pointer', textAlign:'center', textDecoration:'none', marginBottom:24}}>
+        🐾 내 캐릭터 보기 (주간 리포트)
+      </a>
 
       {/* 달력 */}
       <MonthCalendar year={year} month={month} recordedDates={recordedDates} onPrev={prevMonth} onNext={nextMonth} onDateClick={onDateClick} />
@@ -128,11 +151,12 @@ function MonthCalendar({ year, month, recordedDates, onPrev, onNext, onDateClick
 }
 
 // ===== RecordScreen =====
-function RecordScreen({ onBack }) {
+function RecordScreen({ recordDate, onBack }) {
   const [menus, setMenus] = useState([]);
   const [mealType, setMealType] = useState('lunch');
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const dateToRecord = recordDate || new Date().toISOString().slice(0,10);
 
   useEffect(() => {
     fetch('/home/api/menus').then(r=>r.json()).then(setMenus);
@@ -142,7 +166,7 @@ function RecordScreen({ onBack }) {
     setSaving(true);
     const res = await fetch('/home/api/record', {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ menu_id: menuId, meal_type: mealType, date: new Date().toISOString().slice(0,10) })
+      body: JSON.stringify({ menu_id: menuId, meal_type: mealType, date: dateToRecord })
     });
     const data = await res.json();
     setSaving(false);
@@ -154,6 +178,11 @@ function RecordScreen({ onBack }) {
       <div style={{display:'flex', alignItems:'center', marginBottom:20}}>
         <button onClick={onBack} style={{background:'none', border:'none', fontSize:20, cursor:'pointer', marginRight:12}}>←</button>
         <h2 style={{fontSize:18, fontWeight:700}}>📝 음식 기록하기</h2>
+      </div>
+
+      {/* 기록 날짜 표시 */}
+      <div style={{background:'#f0fdfa', border:'1px solid #99f6e4', borderRadius:8, padding:'8px 12px', marginBottom:16, fontSize:13, color:'#0f766e', fontWeight:600}}>
+        📅 {dateToRecord} 에 기록합니다
       </div>
 
       {saved && <div style={{background:'#d4edda', padding:12, borderRadius:8, marginBottom:16, textAlign:'center', color:'#155724', fontWeight:600}}>저장 완료! 홈으로 돌아갑니다...</div>}
@@ -224,26 +253,23 @@ function RecommendScreen({ onBack }) {
 
       {/* 추천 메뉴 카드 */}
       {data.recommendations.map((menu, idx) => (
-        <div key={menu.id || idx} style={{background:'#fff', border:'1px solid #e2e8f0', borderRadius:12, padding:14, marginBottom:10}}>
-          <div style={{display:'flex', justifyContent:'space-between', alignItems:'flex-start'}}>
-            <div style={{flex:1}}>
-              <div style={{fontSize:15, fontWeight:700, color:'#1a1a2e'}}>
-                {idx===0?'🥇':idx===1?'🥈':'🥉'} {menu.name}
-              </div>
-              <div style={{fontSize:12, color:'#666', marginTop:4}}>
-                {menu.restaurant_name} · {menu.kcal}kcal
-              </div>
-              <div style={{fontSize:11, color:'#0d9488', marginTop:6, lineHeight:1.4}}>
-                {menu.reason || '균형 잡힌 영양소 구성'}
-              </div>
+        <div key={menu.id || idx} style={{background:'#fff', border:'1px solid #e2e8f0', borderRadius:12, padding:14, marginBottom:10, display:'flex', gap:12}}>
+          {menu.image_path && <img src={menu.image_path} alt={menu.name} style={{width:64, height:64, borderRadius:8, objectFit:'cover', flexShrink:0}} onError={(e)=>{e.target.style.display='none';}}/>}
+          <div style={{flex:1}}>
+            <div style={{fontSize:15, fontWeight:700, color:'#1a1a2e'}}>
+              {idx===0?'🥇':'🥈'} {menu.name}
             </div>
-          </div>
-          <div style={{display:'flex', gap:6, marginTop:10, flexWrap:'wrap'}}>
-            <span style={{fontSize:10, background:'#f1f5f9', padding:'3px 8px', borderRadius:6}}>탄 {menu.carbs}g</span>
-            <span style={{fontSize:10, background:'#f1f5f9', padding:'3px 8px', borderRadius:6}}>단 {menu.protein}g</span>
-            <span style={{fontSize:10, background:'#f1f5f9', padding:'3px 8px', borderRadius:6}}>지 {menu.fat}g</span>
-            <span style={{fontSize:10, background:'#f1f5f9', padding:'3px 8px', borderRadius:6}}>나트륨 {menu.sodium}mg</span>
-            <span style={{fontSize:10, background:'#f1f5f9', padding:'3px 8px', borderRadius:6}}>당 {menu.sugar}g</span>
+            <div style={{fontSize:12, color:'#666', marginTop:4}}>
+              {menu.restaurant_name} · {menu.kcal}kcal
+            </div>
+            <div style={{fontSize:11, color:'#0d9488', marginTop:6, lineHeight:1.4}}>
+              {menu.reason || '균형 잡힌 영양소 구성'}
+            </div>
+            <div style={{display:'flex', gap:6, marginTop:8, flexWrap:'wrap'}}>
+              <span style={{fontSize:10, background:'#f1f5f9', padding:'3px 8px', borderRadius:6}}>탄 {menu.carbs}g</span>
+              <span style={{fontSize:10, background:'#f1f5f9', padding:'3px 8px', borderRadius:6}}>단 {menu.protein}g</span>
+              <span style={{fontSize:10, background:'#f1f5f9', padding:'3px 8px', borderRadius:6}}>지 {menu.fat}g</span>
+            </div>
           </div>
         </div>
       ))}
@@ -345,6 +371,7 @@ function ShareScreen({ date, onBack, onRecord }) {
 }
 
 ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+{% endraw %}
 </script>
 </body>
 </html>
