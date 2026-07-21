@@ -6,6 +6,7 @@ from flask import Flask, g, redirect, url_for
 from routes.auth import auth_bp
 from routes.character import char_bp
 from routes.menu import menu_bp
+from routes.meal import meal_bp
 
 app = Flask(__name__)
 app.secret_key = os.urandom(24)
@@ -59,6 +60,9 @@ def init_db():
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
             category TEXT NOT NULL,
+            restaurant_name TEXT,
+            rotation_no INTEGER,
+            image_path TEXT,
             kcal REAL NOT NULL,
             carbs REAL NOT NULL,
             protein REAL NOT NULL,
@@ -97,6 +101,7 @@ def init_db():
 app.register_blueprint(auth_bp)
 app.register_blueprint(char_bp, url_prefix='/character')
 app.register_blueprint(menu_bp, url_prefix='/menu')
+app.register_blueprint(meal_bp, url_prefix='/meal')
 
 
 @app.route('/')
@@ -106,4 +111,4 @@ def index():
 
 if __name__ == '__main__':
     init_db()
-    app.run(debug=True, port=5000)
+    app.run(debug=True, host='0.0.0.0', port=5000)

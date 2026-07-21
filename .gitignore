@@ -1,4 +1,6 @@
 .venv/
 users.db
 __pycache__/
+.DS_Store
+static/images/
 

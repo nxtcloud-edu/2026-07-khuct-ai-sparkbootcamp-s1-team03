@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}오늘의 식단{% endblock %}
+{% block content %}
+<h1>오늘의 식단</h1>
+
+<!-- 과거 2일 분석 요약 -->
+{% if analysis %}
+<div style="background:#f0f7ff; padding:12px; border-radius:6px; margin-bottom:20px; font-size:13px;">
+  <strong>지난 2일 분석:</strong>
+  열량 {{ analysis.kcal_ratio }}%
+  · 단백질 {{ analysis.protein_ratio }}%
+  {% if analysis.sodium_over %} · <span style="color:#e53e3e;">나트륨 초과</span>{% endif %}
+  {% if analysis.sugar_over %} · <span style="color:#e53e3e;">당류 초과</span>{% endif %}
+</div>
+{% elif not today_records %}
+<div style="background:#fff8e1; padding:12px; border-radius:6px; margin-bottom:20px; font-size:13px;">
+  아직 식사 기록이 없어요. 메뉴를 선택해 기록을 시작하세요!
+</div>
+{% endif %}
+
+<!-- 오늘 추천 TOP 3 -->
+{% if top3 %}
+<h2 style="font-size:16px; margin-bottom:12px; color:#333;">추천 메뉴</h2>
+<div style="margin-bottom:24px;">
+  {% for menu, score, reason in top3 %}
+  <div style="background:#fff; border:1px solid #e2e8f0; border-radius:6px; padding:12px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
+    <div>
+      <div style="font-size:14px; font-weight:bold; color:#333;">
+        {% if loop.index == 1 %}🥇{% elif loop.index == 2 %}🥈{% else %}🥉{% endif %}
+        {{ menu.name }}
+      </div>
+      <div style="font-size:11px; color:#888; margin-top:2px;">
+        {{ menu.restaurant_name }} · {{ menu.kcal|int }}kcal · 단백질 {{ menu.protein|int }}g
+      </div>
+      <div style="font-size:11px; color:#4a90d9; margin-top:2px;">{{ reason }}</div>
+    </div>
+    <form method="POST" action="{{ url_for('meal.record') }}">
+      <input type="hidden" name="menu_id" value="{{ menu.id }}">
+      <input type="hidden" name="meal_type" value="lunch">
+      <button type="submit" style="width:auto; padding:6px 12px; font-size:12px; margin:0;">선택</button>
+    </form>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<!-- 오늘 기록된 식사 -->
+{% if today_records %}
+<h2 style="font-size:16px; margin-bottom:12px; color:#333;">오늘 먹은 것</h2>
+<div style="margin-bottom:24px;">
+  {% for record in today_records %}
+  <div style="background:#f7fafc; padding:10px 12px; border-radius:4px; margin-bottom:6px; font-size:13px; display:flex; justify-content:space-between;">
+    <span>
+      {% if record.meal_type == 'lunch' %}🍽 점심{% else %}🌙 저녁{% endif %}
+      {{ record.name }} ({{ record.restaurant_name }})
+    </span>
+    <span style="color:#4a90d9; font-weight:bold;">{{ record.score|int }}점</span>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<!-- 전체 메뉴 목록 -->
+<h2 style="font-size:16px; margin-bottom:12px; color:#333;">전체 메뉴</h2>
+<div style="margin-bottom:16px;">
+  {% for menu in candidates %}
+  <div style="background:#fff; border:1px solid #eee; border-radius:6px; padding:10px 12px; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center;">
+    <div>
+      <div style="font-size:13px; font-weight:bold;">
+        {% if menu.category == 'school' %}🏫{% else %}🍴{% endif %}
+        {{ menu.name }}
+      </div>
+      <div style="font-size:11px; color:#888;">
+        {{ menu.restaurant_name }} · {{ menu.kcal|int }}kcal
+        · 탄{{ menu.carbs|int }}g · 단{{ menu.protein|int }}g · 지{{ menu.fat|int }}g
+      </div>
+    </div>
+    <div style="display:flex; gap:4px;">
+      <form method="POST" action="{{ url_for('meal.record') }}" style="display:inline;">
+        <input type="hidden" name="menu_id" value="{{ menu.id }}">
+        <input type="hidden" name="meal_type" value="lunch">
+        <button type="submit" style="width:auto; padding:4px 8px; font-size:11px; margin:0;">점심</button>
+      </form>
+      <form method="POST" action="{{ url_for('meal.record') }}" style="display:inline;">
+        <input type="hidden" name="menu_id" value="{{ menu.id }}">
+        <input type="hidden" name="meal_type" value="dinner">
+        <button type="submit" style="width:auto; padding:4px 8px; font-size:11px; margin:0; background:#6c5ce7;">저녁</button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
