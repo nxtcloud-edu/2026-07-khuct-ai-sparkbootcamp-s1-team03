@@ -41,6 +41,7 @@
 {% if session.get('user_id') %}
 <nav>
   <span class="brand">팀 프로젝트</span>
+  <a href="{{ url_for('home.index') }}">홈</a>
   <a href="{{ url_for('auth.me') }}">내 정보</a>
   <a href="{{ url_for('meal.index') }}">식단</a>
   <a href="{{ url_for('character.index') }}">캐릭터</a>

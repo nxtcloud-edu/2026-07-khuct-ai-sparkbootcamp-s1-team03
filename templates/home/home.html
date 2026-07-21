@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<title>오밥뭐 - 오늘 밥 뭐먹지?</title>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body, #root { width:100%; height:100%; font-family:'Pretendard',-apple-system,sans-serif; }
+body { display:flex; justify-content:center; background:#f5f5f5; }
+#root { max-width:390px; width:100%; min-height:100vh; background:#fff; position:relative; overflow-y:auto; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect } = React;
+
+// ===== App (라우터) =====
+function App() {
+  const [page, setPage] = useState('home');
+  const [selectedDate, setSelectedDate] = useState(null);
+
+  return (
+    <div style={{minHeight:'100vh', display:'flex', flexDirection:'column'}}>
+      {page === 'home' && <HomeScreen onRecord={()=>setPage('record')} onRecommend={()=>setPage('recommend')} onDateClick={(d)=>{setSelectedDate(d);setPage('share');}} />}
+      {page === 'record' && <RecordScreen onBack={()=>setPage('home')} />}
+      {page === 'recommend' && <RecommendScreen onBack={()=>setPage('home')} />}
+      {page === 'share' && <ShareScreen date={selectedDate} onBack={()=>setPage('home')} onRecord={()=>setPage('record')} />}
+    </div>
+  );
+}
+
+// ===== HomeScreen =====
+function HomeScreen({ onRecord, onRecommend, onDateClick }) {
+  const [year, setYear] = useState(new Date().getFullYear());
+  const [month, setMonth] = useState(new Date().getMonth() + 1);
+  const [recordedDates, setRecordedDates] = useState([]);
+
+  useEffect(() => {
+    fetch(`/home/api/records/${year}/${month}`)
+      .then(r => r.json())
+      .then(d => setRecordedDates(d));
+  }, [year, month]);
+
+  const prevMonth = () => { if(month===1){setYear(year-1);setMonth(12);}else{setMonth(month-1);} };
+  const nextMonth = () => { if(month===12){setYear(year+1);setMonth(1);}else{setMonth(month+1);} };
+
+  return (
+    <div style={{padding:'24px 16px', flex:1}}>
+      {/* 헤더 */}
+      <h1 style={{textAlign:'center', fontSize:22, fontWeight:800, color:'#1a1a2e', marginBottom:20}}>🍚 오밥뭐</h1>
+
+      {/* 버튼 2개 */}
+      <div style={{display:'flex', gap:12, marginBottom:24}}>
+        <button onClick={onRecord} style={{flex:1, padding:'16px', background:'#0d9488', color:'#fff', border:'none', borderRadius:12, fontSize:16, fontWeight:700, cursor:'pointer'}}>
+          📝 기록하기
+        </button>
+        <button onClick={onRecommend} style={{flex:1, padding:'16px', background:'#0d9488', color:'#fff', border:'none', borderRadius:12, fontSize:16, fontWeight:700, cursor:'pointer'}}>
+          💡 추천 받기
+        </button>
+      </div>
+
+      {/* 달력 */}
+      <MonthCalendar year={year} month={month} recordedDates={recordedDates} onPrev={prevMonth} onNext={nextMonth} onDateClick={onDateClick} />
+    </div>
+  );
+}
+
+// ===== MonthCalendar =====
+function MonthCalendar({ year, month, recordedDates, onPrev, onNext, onDateClick }) {
+  const firstDay = new Date(year, month-1, 1).getDay();
+  const daysInMonth = new Date(year, month, 0).getDate();
+  const days = [];
+  for(let i=0; i<firstDay; i++) days.push(null);
+  for(let i=1; i<=daysInMonth; i++) days.push(i);
+
+  const isRecorded = (day) => {
+    if(!day) return false;
+    const dateStr = `${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    return recordedDates.includes(dateStr);
+  };
+
+  const today = new Date();
+  const isToday = (day) => day && year===today.getFullYear() && month===today.getMonth()+1 && day===today.getDate();
+
+  return (
+    <div style={{background:'#fafafa', borderRadius:16, padding:16}}>
+      {/* 월 이동 헤더 */}
+      <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16}}>
+        <button onClick={onPrev} style={{background:'none', border:'none', fontSize:20, cursor:'pointer', padding:'4px 8px'}}>◀</button>
+        <span style={{fontSize:17, fontWeight:700, color:'#333'}}>{year}년 {month}월</span>
+        <button onClick={onNext} style={{background:'none', border:'none', fontSize:20, cursor:'pointer', padding:'4px 8px'}}>▶</button>
+      </div>
+
+      {/* 요일 헤더 */}
+      <div style={{display:'grid', gridTemplateColumns:'repeat(7,1fr)', textAlign:'center', marginBottom:8}}>
+        {['SUN','MON','TUE','WED','THU','FRI','SAT'].map(d => (
+          <span key={d} style={{fontSize:11, color:d==='SUN'?'#e53e3e':d==='SAT'?'#3182ce':'#888', fontWeight:600}}>{d}</span>
+        ))}
+      </div>
+
+      {/* 날짜 그리드 */}
+      <div style={{display:'grid', gridTemplateColumns:'repeat(7,1fr)', gap:4}}>
+        {days.map((day, idx) => (
+          <div key={idx}
+            onClick={() => day && onDateClick(`${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`)}
+            style={{
+              height:44, display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center',
+              cursor: day ? 'pointer' : 'default', borderRadius:8,
+              background: isToday(day) ? '#0d9488' : 'transparent',
+              transition:'background 0.2s',
+            }}>
+            {day && (
+              <>
+                <span style={{fontSize:14, fontWeight: isToday(day)?700:400, color: isToday(day)?'#fff':'#333'}}>{day}</span>
+                {isRecorded(day) && <span style={{width:5, height:5, borderRadius:'50%', background: isToday(day)?'#fff':'#0d9488', marginTop:2}}/>}
+              </>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ===== RecordScreen =====
+function RecordScreen({ onBack }) {
+  const [menus, setMenus] = useState([]);
+  const [mealType, setMealType] = useState('lunch');
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    fetch('/home/api/menus').then(r=>r.json()).then(setMenus);
+  }, []);
+
+  const save = async (menuId) => {
+    setSaving(true);
+    const res = await fetch('/home/api/record', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ menu_id: menuId, meal_type: mealType, date: new Date().toISOString().slice(0,10) })
+    });
+    const data = await res.json();
+    setSaving(false);
+    if(data.ok) { setSaved(true); setTimeout(()=>onBack(), 1000); }
+  };
+
+  return (
+    <div style={{padding:'24px 16px', flex:1}}>
+      <div style={{display:'flex', alignItems:'center', marginBottom:20}}>
+        <button onClick={onBack} style={{background:'none', border:'none', fontSize:20, cursor:'pointer', marginRight:12}}>←</button>
+        <h2 style={{fontSize:18, fontWeight:700}}>📝 음식 기록하기</h2>
+      </div>
+
+      {saved && <div style={{background:'#d4edda', padding:12, borderRadius:8, marginBottom:16, textAlign:'center', color:'#155724', fontWeight:600}}>저장 완료! 홈으로 돌아갑니다...</div>}
+
+      {/* 끼니 선택 */}
+      <div style={{display:'flex', gap:8, marginBottom:16}}>
+        {[['lunch','🍽 점심'],['dinner','🌙 저녁']].map(([val,label])=>(
+          <button key={val} onClick={()=>setMealType(val)} style={{
+            flex:1, padding:'10px', border: mealType===val?'2px solid #0d9488':'1px solid #ddd',
+            borderRadius:8, background: mealType===val?'#f0fdfa':'#fff', cursor:'pointer', fontSize:14, fontWeight:600
+          }}>{label}</button>
+        ))}
+      </div>
+
+      {/* 메뉴 리스트 */}
+      <div style={{maxHeight:'60vh', overflowY:'auto'}}>
+        {menus.map(menu => (
+          <div key={menu.id} style={{background:'#fff', border:'1px solid #e2e8f0', borderRadius:10, padding:12, marginBottom:8}}>
+            <div style={{display:'flex', justifyContent:'space-between', alignItems:'center'}}>
+              <div>
+                <div style={{fontSize:14, fontWeight:700}}>
+                  {menu.is_today_school ? '🏫 ' : '🍴 '}{menu.name}
+                </div>
+                <div style={{fontSize:11, color:'#888', marginTop:2}}>
+                  {menu.restaurant_name} · {menu.kcal}kcal · 단{menu.protein}g · 지{menu.fat}g
+                </div>
+              </div>
+              <button onClick={()=>save(menu.id)} disabled={saving} style={{
+                padding:'8px 14px', background:'#0d9488', color:'#fff', border:'none',
+                borderRadius:8, fontSize:12, fontWeight:600, cursor:'pointer', opacity:saving?0.5:1
+              }}>선택</button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ===== RecommendScreen =====
+function RecommendScreen({ onBack }) {
+  const [data, setData] = useState(null);
+
+  useEffect(() => {
+    fetch('/home/api/recommend').then(r=>r.json()).then(setData);
+  }, []);
+
+  if(!data) return <div style={{padding:24, textAlign:'center'}}>로딩중...</div>;
+
+  return (
+    <div style={{padding:'24px 16px', flex:1}}>
+      <div style={{display:'flex', alignItems:'center', marginBottom:20}}>
+        <button onClick={onBack} style={{background:'none', border:'none', fontSize:20, cursor:'pointer', marginRight:12}}>←</button>
+        <h2 style={{fontSize:18, fontWeight:700}}>💡 오늘의 추천</h2>
+      </div>
+
+      {/* 부족 영양소 알림 */}
+      <div style={{background:'#fff7ed', border:'1px solid #fed7aa', borderRadius:10, padding:14, marginBottom:20}}>
+        <p style={{fontSize:14, fontWeight:600, color:'#c2410c'}}>{data.message}</p>
+        {data.deficiencies.length > 0 && (
+          <div style={{display:'flex', gap:6, marginTop:8}}>
+            {data.deficiencies.map(d => (
+              <span key={d} style={{background:'#ea580c', color:'#fff', padding:'4px 10px', borderRadius:12, fontSize:11, fontWeight:600}}>{d} 부족</span>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* 추천 메뉴 카드 */}
+      {data.recommendations.map((menu, idx) => (
+        <div key={menu.id || idx} style={{background:'#fff', border:'1px solid #e2e8f0', borderRadius:12, padding:14, marginBottom:10}}>
+          <div style={{display:'flex', justifyContent:'space-between', alignItems:'flex-start'}}>
+            <div style={{flex:1}}>
+              <div style={{fontSize:15, fontWeight:700, color:'#1a1a2e'}}>
+                {idx===0?'🥇':idx===1?'🥈':'🥉'} {menu.name}
+              </div>
+              <div style={{fontSize:12, color:'#666', marginTop:4}}>
+                {menu.restaurant_name} · {menu.kcal}kcal
+              </div>
+              <div style={{fontSize:11, color:'#0d9488', marginTop:6, lineHeight:1.4}}>
+                {menu.reason || '균형 잡힌 영양소 구성'}
+              </div>
+            </div>
+          </div>
+          <div style={{display:'flex', gap:6, marginTop:10, flexWrap:'wrap'}}>
+            <span style={{fontSize:10, background:'#f1f5f9', padding:'3px 8px', borderRadius:6}}>탄 {menu.carbs}g</span>
+            <span style={{fontSize:10, background:'#f1f5f9', padding:'3px 8px', borderRadius:6}}>단 {menu.protein}g</span>
+            <span style={{fontSize:10, background:'#f1f5f9', padding:'3px 8px', borderRadius:6}}>지 {menu.fat}g</span>
+            <span style={{fontSize:10, background:'#f1f5f9', padding:'3px 8px', borderRadius:6}}>나트륨 {menu.sodium}mg</span>
+            <span style={{fontSize:10, background:'#f1f5f9', padding:'3px 8px', borderRadius:6}}>당 {menu.sugar}g</span>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ===== ShareScreen (날짜별 레이더차트 + 캐릭터) =====
+function ShareScreen({ date, onBack, onRecord }) {
+  const [data, setData] = useState(null);
+
+  useEffect(() => {
+    if(date) fetch(`/home/api/day/${date}`).then(r=>r.json()).then(setData);
+  }, [date]);
+
+  if(!data) return <div style={{padding:24, textAlign:'center'}}>로딩중...</div>;
+
+  if(!data.has_data) {
+    return (
+      <div style={{padding:'24px 16px', flex:1, display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center'}}>
+        <p style={{fontSize:48, marginBottom:16}}>📭</p>
+        <p style={{fontSize:16, fontWeight:600, color:'#666', marginBottom:8}}>{date}</p>
+        <p style={{fontSize:14, color:'#999', marginBottom:24}}>이 날은 기록이 없어요</p>
+        <button onClick={onRecord} style={{padding:'12px 28px', background:'#0d9488', color:'#fff', border:'none', borderRadius:10, fontSize:15, fontWeight:600, cursor:'pointer'}}>
+          📝 기록하러 가기
+        </button>
+        <button onClick={onBack} style={{marginTop:12, background:'none', border:'none', fontSize:14, color:'#888', cursor:'pointer'}}>← 홈으로</button>
+      </div>
+    );
+  }
+
+  const nd = data.nutrition_data;
+  const score = Math.round(Object.values(nd).reduce((a,b)=>a+b,0) / 6);
+  const state = nd.fat>=80?'fat': nd.protein>=85?'buff': nd.sugar>=80?'sleepy': score<=40?'starving':'healthy';
+  const stateLabels = {fat:'지방과다', healthy:'건강함', starving:'영양부족', buff:'단백질과다', sleepy:'혈당스파이크'};
+  const stateEmoji = {fat:'😮‍💨', healthy:'😊', starving:'😢', buff:'💪', sleepy:'😴'};
+
+  const AXES = [{key:'calories',label:'열량'},{key:'carbs',label:'탄수화물'},{key:'protein',label:'단백질'},{key:'fat',label:'지방'},{key:'sugar',label:'당류'},{key:'sodium',label:'나트륨'}];
+
+  // 레이더 차트
+  const size=220, cx=size/2, cy=size/2, maxR=80;
+  const pt = (i, val) => {
+    const a = (Math.PI*2*i)/6 - Math.PI/2;
+    const r = (val/100)*maxR;
+    return { x: cx + r*Math.cos(a), y: cy + r*Math.sin(a) };
+  };
+  const grids = [1,2,3,4,5].map(level => {
+    const r = maxR*(level/5);
+    return Array.from({length:6},(_,j)=>{
+      const a=(Math.PI*2*j)/6-Math.PI/2;
+      return `${cx+r*Math.cos(a)},${cy+r*Math.sin(a)}`;
+    }).join(' ');
+  });
+  const pts = AXES.map((ax,i) => pt(i, nd[ax.key]));
+  const poly = pts.map(p=>`${p.x},${p.y}`).join(' ');
+
+  return (
+    <div style={{padding:'24px 16px', flex:1, background:'linear-gradient(180deg, #1a1a2e 0%, #16213e 100%)', minHeight:'100vh'}}>
+      <div style={{display:'flex', alignItems:'center', marginBottom:20}}>
+        <button onClick={onBack} style={{background:'none', border:'none', fontSize:20, cursor:'pointer', color:'#fff', marginRight:12}}>←</button>
+        <h2 style={{fontSize:16, fontWeight:600, color:'#fff'}}>{date} 리포트</h2>
+      </div>
+
+      {/* 캐릭터 + 상태 */}
+      <div style={{textAlign:'center', marginBottom:20}}>
+        <img src={`/static/images/mascot-${state}.png`} alt={state} style={{width:140, height:140, objectFit:'contain'}}
+          onError={(e)=>{e.target.style.display='none';}} />
+        <div style={{fontSize:14, color:'#fff', marginTop:8}}>
+          {stateEmoji[state]} {stateLabels[state]}
+        </div>
+        <div style={{fontSize:28, fontWeight:800, color:'#fff', marginTop:4}}>{score}점</div>
+      </div>
+
+      {/* 레이더 차트 */}
+      <div style={{display:'flex', justifyContent:'center', marginBottom:20}}>
+        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+          {grids.map((g,i)=><polygon key={i} points={g} fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth="1"/>)}
+          {AXES.map((_,i)=>{const p=pt(i,100); return <line key={i} x1={cx} y1={cy} x2={p.x} y2={p.y} stroke="rgba(255,255,255,0.1)" strokeWidth="1"/>;})}
+          <polygon points={poly} fill="rgba(13,148,136,0.3)" stroke="#0d9488" strokeWidth="2.5" strokeLinejoin="round"/>
+          {pts.map((p,i)=><circle key={i} cx={p.x} cy={p.y} r="4" fill="#0d9488" stroke="#fff" strokeWidth="1.5"/>)}
+          {AXES.map((ax,i)=>{const p=pt(i,125); return <text key={i} x={p.x} y={p.y} textAnchor="middle" dominantBaseline="middle" fill="#fff" fontSize="11" fontWeight="500">{ax.label}</text>;})}
+        </svg>
+      </div>
+
+      {/* 기록 목록 */}
+      <div style={{background:'rgba(255,255,255,0.1)', borderRadius:12, padding:14}}>
+        <h3 style={{fontSize:13, color:'#aaa', marginBottom:10}}>이 날 먹은 것</h3>
+        {data.records.map((r, idx) => (
+          <div key={idx} style={{display:'flex', justifyContent:'space-between', padding:'8px 0', borderBottom: idx<data.records.length-1?'1px solid rgba(255,255,255,0.1)':'none'}}>
+            <span style={{color:'#fff', fontSize:13}}>
+              {r.meal_type==='lunch'?'🍽':'🌙'} {r.name}
+            </span>
+            <span style={{color:'#0d9488', fontSize:13, fontWeight:600}}>{r.score}점</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>

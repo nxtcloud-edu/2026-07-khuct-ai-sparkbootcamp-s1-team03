@@ -136,7 +136,7 @@ def login():
 
         if user and check_password_hash(user['password_hash'], password):
             session['user_id'] = user['id']
-            return redirect(url_for('auth.me'))
+            return redirect(url_for('home.index'))
         else:
             error = '아이디 또는 비밀번호가 올바르지 않습니다.'
 

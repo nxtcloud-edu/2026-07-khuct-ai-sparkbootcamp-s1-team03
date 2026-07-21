@@ -7,6 +7,7 @@ from routes.auth import auth_bp
 from routes.character import char_bp
 from routes.menu import menu_bp
 from routes.meal import meal_bp
+from routes.home import home_bp
 
 app = Flask(__name__)
 app.secret_key = os.urandom(24)
@@ -102,11 +103,12 @@ app.register_blueprint(auth_bp)
 app.register_blueprint(char_bp, url_prefix='/character')
 app.register_blueprint(menu_bp, url_prefix='/menu')
 app.register_blueprint(meal_bp, url_prefix='/meal')
+app.register_blueprint(home_bp, url_prefix='/home')
 
 
 @app.route('/')
 def index():
-    return redirect(url_for('auth.login'))
+    return redirect(url_for('home.index'))
 
 
 if __name__ == '__main__':
