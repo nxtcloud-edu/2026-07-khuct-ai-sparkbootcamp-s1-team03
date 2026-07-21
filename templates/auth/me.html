@@ -17,7 +17,4 @@
   <tr><th>몸무게</th><td>{{ user['weight_kg'] }} kg</td></tr>
   <tr><th>가입일</th><td>{{ user['created_at'][:10] }}</td></tr>
 </table>
-<form method="POST" action="{{ url_for('logout') }}">
-  <button type="submit" style="background:#e53e3e; margin-top:24px;">로그아웃</button>
-</form>
 {% endblock %}
