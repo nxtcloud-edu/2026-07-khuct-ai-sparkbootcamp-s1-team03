@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}내 정보{% endblock %}
+{% block content %}
+<h1>내 정보</h1>
+<table class="info-table">
+  <tr><th>아이디</th><td>{{ user['username'] }}</td></tr>
+  <tr><th>이름</th><td>{{ user['name'] }}</td></tr>
+  <tr>
+    <th>성별</th>
+    <td>
+      {% if user['gender'] == 'male' %}남성
+      {% elif user['gender'] == 'female' %}여성
+      {% else %}선택 안 함{% endif %}
+    </td>
+  </tr>
+  <tr><th>키</th><td>{{ user['height_cm'] }} cm</td></tr>
+  <tr><th>몸무게</th><td>{{ user['weight_kg'] }} kg</td></tr>
+  <tr><th>가입일</th><td>{{ user['created_at'][:10] }}</td></tr>
+</table>
+<form method="POST" action="{{ url_for('logout') }}">
+  <button type="submit" style="background:#e53e3e; margin-top:24px;">로그아웃</button>
+</form>
+{% endblock %}
